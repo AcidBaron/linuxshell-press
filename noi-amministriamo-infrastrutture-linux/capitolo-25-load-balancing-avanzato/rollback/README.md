@@ -1,25 +1,41 @@
-# Capitolo 25 — Pulizia e rollback mirati
+# Capitolo 25 — Pulizia, checkpoint e rollback mirati
 
-## Eliminare il file temporaneo creato con truncate
+## Stato finale validato
 
-Eseguire **separatamente su entrambi** i backend `linux-client01` e `dhcp-client01`:
+Il file sparse /var/www/ch23-ha/slow.bin è **già stato rimosso su entrambi i backend**: non fa parte dell'applicazione finale. Non cancellare index.html, backend.txt o la directory /var/www/ch23-ha.
 
-```bash
-ls -lh /var/www/ch23-ha/slow.bin
-sudo rm -- /var/www/ch23-ha/slow.bin
-test ! -e /var/www/ch23-ha/slow.bin && echo "slow.bin rimosso"
-```
+Sul bilanciatore rp01 il checkpoint conclusivo è /etc/haproxy/haproxy.cfg.ch25-tls-lb-validated (CH25-TLS-LB-VALIDATED PASS). Sono stati mantenuti anche i checkpoint delle fasi precedenti: sticky, weighted, ratelimit, apphealth e timeout. I relativi file si trovano sotto /etc/haproxy con prefisso haproxy.cfg.
 
-Il file `slow.bin` da 20 MiB era uno sparse file temporaneo per simulazioni di trasferimento lento. **Non eliminare** `index.html`, `backend.txt`, né l'intera directory `/var/www/ch23-ha`.
+## Annullare il guasto applicativo simulato
 
-Su `rp01` i risultati di test `/tmp/ch25-*.txt` sono temporanei: eliminarli solo se non più necessari alla raccolta evidenze.
+Solo su linux-client01:
 
-## Backup locali realizzati durante il laboratorio
+~~~bash
+sudo rm -f /run/ch25-app-unhealthy
+curl -si http://127.0.0.1/app-health
+~~~
 
-- rp01: `/etc/haproxy/haproxy.cfg.ch25-pre-lb.bak`, `/etc/haproxy/haproxy.cfg.ch25-roundrobin-validated`, `/etc/haproxy/haproxy.cfg.ch25-leastconn-validated`, `/etc/haproxy/haproxy.cfg.ch25-pre-stats.bak`.
-- A: `/etc/nginx/sites-available/ch23-ha.ch25-pre-slow.bak` (backup preesistente prima della modifica CGI).
-- B: `/etc/nginx/sites-available/ch23-ha.ch25-pre-fibonacci.bak`.
+Atteso HTTP 200, Application healthy. Il flag è stato effettivamente rimosso nel laboratorio. Non arrestare Nginx per questa operazione.
 
-Per tornare alla configurazione precedente, verificare il backup scelto e ripristinarlo con `cp -a` **solo dopo aver deciso quale checkpoint recuperare**; validare con `nginx -t` oppure `haproxy -c` prima di ricaricare. Non sostituire indiscriminatamente file appartenenti ai capitoli precedenti.
+## Rollback della sola fase HTTPS 8444
 
-Il laboratorio del Capitolo 25 resta attivo dopo la semplice rimozione di `slow.bin`.
+Su rp01, se si vuole tornare al punto immediatamente precedente all'aggiunta del frontend 8444:
+
+~~~bash
+sudo cp -a /etc/haproxy/haproxy.cfg \
+    /etc/haproxy/haproxy.cfg.ch25-before-rollback.bak
+sudo cp -a /etc/haproxy/haproxy.cfg.ch25-pre-tls.bak \
+    /etc/haproxy/haproxy.cfg
+sudo haproxy -c -f /etc/haproxy/haproxy.cfg && \
+    sudo systemctl reload haproxy
+~~~
+
+Attenzione: ripristinare il backup **solo se non vi sono modifiche successive da preservare**. Per tornare ad altre fasi scegliere il checkpoint pertinente, non un frammento dal repository. I file config/ sono parti da aggiungere alla configurazione HAProxy, mai sostituti della configurazione integrale.
+
+## Nginx su A/B
+
+Il sito /etc/nginx/sites-available/ch23-ha è stato esteso con /fibonacci e /app-health. Prima di ripristinare un backup, confrontare le modifiche successive, validare con sudo nginx -t e solo allora eseguire reload. Non interrompere Pacemaker/Corosync o modificare il cluster fuori dal perimetro del Capitolo 25.
+
+## Sicurezza e pulizia
+
+I file /tmp/ch25-client*.cookies e /tmp/ch25-timeout-response.txt sono temporanei. Rimuoverli se non servono per raccogliere evidenze. Non pubblicare /etc/haproxy/certs/*.pem, chiavi private o credenziali; i PEM del laboratorio possono contenere materiale privato.
