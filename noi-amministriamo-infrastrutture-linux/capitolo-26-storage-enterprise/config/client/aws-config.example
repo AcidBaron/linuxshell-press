@@ -1,0 +1,5 @@
+[profile ch26-garage]
+region = garage
+endpoint_url = http://10.77.0.20:3900
+s3 =
+    addressing_style = path
