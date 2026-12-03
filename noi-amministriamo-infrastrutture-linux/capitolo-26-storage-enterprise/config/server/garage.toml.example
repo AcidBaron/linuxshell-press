@@ -1,0 +1,16 @@
+metadata_dir = "/srv/ch26-storage/garage/meta"
+data_dir = "/srv/ch26-storage/garage/data"
+db_engine = "sqlite"
+replication_factor = 1
+
+rpc_bind_addr = "127.0.0.1:3901"
+rpc_public_addr = "127.0.0.1:3901"
+rpc_secret_file = "/etc/garage/rpc-secret"
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "10.77.0.20:3900"
+public_endpoint = "http://10.77.0.20:3900"
+
+[admin]
+api_bind_addr = "127.0.0.1:3903"
