@@ -1,0 +1,2 @@
+# Modificare IP client secondo la propria LAB-LAN
+/srv/ch26-storage/nfs-share 10.77.0.101(rw,sync,no_subtree_check,root_squash)
