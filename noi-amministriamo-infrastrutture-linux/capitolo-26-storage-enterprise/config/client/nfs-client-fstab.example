@@ -1,0 +1,1 @@
+10.77.0.20:/srv/ch26-storage/nfs-share /mnt/ch26-nfs nfs4 rw,vers=4.2,proto=tcp,port=2049,sec=sys,hard,_netdev,nofail,x-systemd.automount 0 0
