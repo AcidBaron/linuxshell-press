@@ -1,0 +1,2 @@
+# Sostituire con l'UUID restituito da sudo blkid sul disco dati
+UUID=INSERIRE_UUID_EXT4 /srv/ch26-storage ext4 defaults,nofail 0 2
