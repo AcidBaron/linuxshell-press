@@ -1,0 +1,8 @@
+*.key
+*.pem
+*credentials*
+*rpc-secret*
+*ch26-s3-key*
+*.original
+.env
+__pycache__/
